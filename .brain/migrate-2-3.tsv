@@ -1,5 +1,7 @@
 # from	to	status
-# kind project
+# kind repo
+.brain/migrate-1-2.tsv	-	zmazane
+.brain/policy.json	.brain/policy.json	ostava
 .claude/settings.json	.claude/settings.json	ostava
 .claude/skills/directus-discogs-cover	.claude/skills/directus-discogs-cover	ostava
 .claude/skills/directus-schema	.claude/skills/directus-schema	ostava
