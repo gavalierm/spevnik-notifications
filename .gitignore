@@ -1,8 +1,6 @@
 node_modules/
 *.log
 .DS_Store
-agentic-brain/scratch/*
-!agentic-brain/scratch/.gitkeep
 .claude/skills/
 local/
 scratch/
