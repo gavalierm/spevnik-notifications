@@ -1,6 +1,6 @@
 // src/lib/senders/push.js — web-push wrapper s 410/404 cleanup.
 
-import webPush from 'web-push';
+import * as webPush from 'web-push';
 import { SEND_CONCURRENCY_PUSH } from '../constants.js';
 
 // VAPID details are configured once per process. Mutating web-push global state
