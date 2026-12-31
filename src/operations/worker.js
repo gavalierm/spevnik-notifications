@@ -68,6 +68,7 @@ export default {
 					setlist_attendance_invited: 9,
 					setlist_create: 6,
 					song_create: 6,
+					song_adopted: 6,
 					album_create: 6,
 					band_create: 6,
 					setlist_update: 5,
@@ -194,6 +195,15 @@ export default {
 							totalCount: counts?.total ?? 0,
 						};
 					}
+					if (ev.event_key === 'song_adopted') {
+						// Názov kapely, ktorá pieseň prevzala (payload z enqueue hooku).
+						let pl = ev.payload;
+						if (typeof pl === 'string') { try { pl = JSON.parse(pl); } catch { pl = null; } }
+						const target = pl?.target_band != null
+							? await trx('bands').where('id', pl.target_band).first('title').catch(() => null)
+							: null;
+						extraCtx = { ...extraCtx, targetBandTitle: target?.title ?? '' };
+					}
 
 					// Recipients for this band — cached per worker run
 					let recipients = recipientsCache.get(ev.band_id);
@@ -225,6 +235,25 @@ export default {
 					// ako spevnik/src/lib/auth/auth.svelte.js:95-97. Tie stĺpce sú viditeľnosti roly
 					// (public/unlisted/private), NULL = rolu nemá; hodnota sama je pre nás irelevantná.
 					let attendanceAllowed = null;
+					// STAFF GATE pre prevzatie piesne (spevnik/D-0001): upozornenie, že inú
+					// kapelu pieseň prevzala, patrí iba správcom a vlastníkom kapely pôvodnej
+					// piesne, nie členom ani public followerom. Rovnaká konvencia roly ako
+					// pri responded nižšie (manager/owner IS NOT NULL), aj cache je spoločná.
+					// Premenná sa volá podľa attendance, lebo jej gate nižšie je ten istý.
+					if (ev.event_key === 'song_adopted') {
+						let staff = bandStaffCache.get(ev.band_id);
+						if (!staff) {
+							const rows = await trx('access')
+								.where('band', ev.band_id)
+								.andWhere(function () {
+									this.whereNotNull('manager').orWhereNotNull('owner');
+								})
+								.select('user');
+							staff = new Set(rows.map(x => x.user).filter(Boolean));
+							bandStaffCache.set(ev.band_id, staff);
+						}
+						attendanceAllowed = staff;
+					}
 					if (ev.event_class === 'attendance') {
 						let participants = participantsCache.get(ev.entity_id);
 						if (!participants) {

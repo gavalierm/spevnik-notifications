@@ -10,6 +10,7 @@
 // = true → dostane aj album_create notifikácie.
 const ACL_ALIASES = {
 	album_create: 'band_create',
+	song_adopted: 'song_create',
 };
 
 /**

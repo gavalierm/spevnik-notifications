@@ -44,6 +44,11 @@ export const EVENT_KEYS = [
 	'setlist_attendance_responded',
 	'song_create',
 	'song_update',
+	// Server-side internal (nie v SPA EVENT_KEYS): pieseň inej kapely bola
+	// prevzatá (skopírovaná) do vlastnej kapely cez "Prevziať pieseň"
+	// (spevnik/D-0001). Ide správcom (manager/owner) kapely, ktorej pôvodná
+	// pieseň patrí. ACL je aliasovaný cez notif.js ACL_ALIASES (→ song_create).
+	'song_adopted',
 ];
 
 // Event classification — used by BOTH collapse (worker.js krok 2, per-batch) a
@@ -61,6 +66,9 @@ export const EVENT_CLASS = {
 	band_create: 'content',
 	setlist_attendance_invited: 'attendance',
 	setlist_attendance_responded: 'attendance',
+	// Vlastná trieda: nesmie sa v collapse ani v dedupe prebiť s úpravou tej
+	// istej pôvodnej piesne (song_update, trieda content).
+	song_adopted: 'adoption',
 };
 
 export function classifyEvent(eventKey) {
