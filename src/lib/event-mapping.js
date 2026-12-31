@@ -10,7 +10,14 @@
  * @returns {string|null} event_key or null if no event applies
  */
 export function mapToEventKey(collection, op, payload = null) {
-	if (collection === 'songs') return op === 'create' ? 'song_create' : 'song_update';
+	if (collection === 'songs') {
+		if (op === 'create') return 'song_create';
+		// Prepojenie existujúcej piesne s pôvodnou ("Prevziať pieseň", spevnik/D-0001)
+		// mení iba `original`: obsah piesne sa nezmenil, song_update by bol šum.
+		// Kapele pôvodnej piesne ide song_adopted z enqueue hooku.
+		if (payload && Object.keys(payload).every(k => k === 'original')) return null;
+		return 'song_update';
+	}
 	if (collection === 'setlists') {
 		if (op === 'create') return 'setlist_create';
 		// SPA po participant update PATCH-uje aj parent setlists/<id> (cache touch).

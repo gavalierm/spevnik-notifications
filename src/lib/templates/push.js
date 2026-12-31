@@ -32,7 +32,7 @@ const TITLES = {
 	setlist_attendance_responded: () => `Úprava účasti`,
 	song_create: () => `Nová pieseň`,
 	song_update: () => `Úprava piesne`,
-	song_adopted: () => `Prevzatie piesne`,
+	song_adopted: (entity, ctx) => (ctx?.linked ? 'Prepojenie piesne' : 'Prevzatie piesne'),
 };
 
 const BODIES = {
@@ -53,7 +53,7 @@ const BODIES = {
 	song_create: (entity, band) => `${entity.title || 'bez názvu'} · ${band?.title || ''}`,
 	song_update: (entity, band) => `${entity.title || 'bez názvu'} · ${band?.title || ''}`,
 	// Prevzatie: kto pieseň prevzal je nová informácia → hneď za názov piesne.
-	song_adopted: (entity, band, ctx) => `${entity.title || 'bez názvu'} · prevzala kapela ${ctx?.targetBandTitle || 'iná kapela'}`,
+	song_adopted: (entity, band, ctx) => `${entity.title || 'bez názvu'} · ${ctx?.linked ? 'hrá ju aj kapela' : 'prevzala kapela'} ${ctx?.targetBandTitle || 'iná kapela'}`,
 };
 
 // Entity-specific deep link (SPA relative path). Service worker po kliknutí
