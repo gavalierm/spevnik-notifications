@@ -4,7 +4,7 @@
 // Hook je after-commit (action), takže entity_id je vždy známe.
 
 import { COLLECTIONS_WATCHED, EVENT_KEYS } from '../lib/constants.js';
-import { mapToEventKey, resolveContext } from '../lib/event-mapping.js';
+import { mapToEventKey, resolveContext, resolveAdoption } from '../lib/event-mapping.js';
 import { notifyAdmins } from '../shared/notify-admin.js';
 
 const _eventKeysSet = new Set(EVENT_KEYS);
@@ -85,6 +85,24 @@ export default ({ action, filter }, context) => {
 					actorId: accountability?.user,
 					payload,
 				});
+
+				// "Prevziať pieseň" (spevnik/D-0001): nová pieseň s `original` je kópia
+				// piesne inej kapely. Okrem song_create pre cieľovú kapelu dostane
+				// samostatný event kapela pôvodnej piesne; entita je pôvodná pieseň,
+				// payload nesie iba kópiu a cieľovú kapelu (nie text piesne).
+				if (collection === 'songs') {
+					const adoption = await resolveAdoption(database, key, payload, ctx.bandId);
+					if (adoption) {
+						await enqueue(database, logger, {
+							eventKey: 'song_adopted',
+							bandId: adoption.bandId,
+							entityCollection: 'songs',
+							entityId: adoption.originalId,
+							actorId: accountability?.user,
+							payload: { copy_id: key, target_band: ctx.bandId },
+						});
+					}
+				}
 			} catch (err) {
 				logger.warn(`[notif-enqueue] ${col}.create failed: ${err.message}`);
 				await notifyAdmins(notifyCtx, `spevnik-notifications:enqueue:${col}.create`, err, {

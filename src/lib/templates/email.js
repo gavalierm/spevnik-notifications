@@ -50,6 +50,7 @@ const SUBJECTS = {
 	},
 	song_create: (band, entity) => `Nová pieseň: ${entity.title || ''} — ${band.title}`,
 	song_update: (band, entity) => `Pieseň aktualizovaná: ${entity.title || ''} — ${band.title}`,
+	song_adopted: (band, entity, ctx) => `Pieseň prevzatá: ${entity.title || ''} — ${ctx?.targetBandTitle || 'iná kapela'}`,
 };
 
 const BODY_LINES = {
@@ -70,6 +71,7 @@ const BODY_LINES = {
 	},
 	song_create: (entity) => `Nová pieseň <b>${escapeHtml(entity.title || '(bez názvu)')}</b> bola pridaná.`,
 	song_update: (entity) => `Pieseň <b>${escapeHtml(entity.title || '(bez názvu)')}</b> bola aktualizovaná.`,
+	song_adopted: (entity, ctx) => `Kapela <b>${escapeHtml(ctx?.targetBandTitle || 'iná kapela')}</b> prevzala vašu pieseň <b>${escapeHtml(entity.title || '(bez názvu)')}</b> do svojho spevníka. Kópia odkazuje na vašu pôvodnú pieseň.`,
 };
 
 function dateSuffix(entity) {

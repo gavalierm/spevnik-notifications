@@ -105,3 +105,25 @@ export async function resolveContext(database, collection, entityId, payload = n
 	}
 	return null;
 }
+
+/**
+ * "Prevziať pieseň" (spevnik/D-0001): a created song whose `original` points
+ * to a song of another band is a copy taken over from that band. Returns the
+ * band of the original song, which gets the song_adopted event, or null when
+ * the song is no copy, the original is gone, or both songs share one band.
+ *
+ * @param {import('knex').Knex} database
+ * @param {number|string} copyId - id of the created song
+ * @param {object} payload - create payload (original may be a scalar or { id })
+ * @param {number|null} targetBandId - band of the created song
+ * @returns {Promise<{ bandId: number, originalId: number } | null>}
+ */
+export async function resolveAdoption(database, copyId, payload, targetBandId) {
+	const raw = payload?.original;
+	const originalId = (raw && typeof raw === 'object') ? (raw.id ?? null) : (raw ?? null);
+	if (originalId == null || String(originalId) === String(copyId)) return null;
+	const row = await database('songs').where('id', originalId).first('id', 'band');
+	if (!row || row.band == null) return null;
+	if (targetBandId != null && String(row.band) === String(targetBandId)) return null;
+	return { bandId: row.band, originalId: row.id };
+}
