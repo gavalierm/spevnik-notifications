@@ -202,7 +202,7 @@ export default {
 						const target = pl?.target_band != null
 							? await trx('bands').where('id', pl.target_band).first('title').catch(() => null)
 							: null;
-						extraCtx = { ...extraCtx, targetBandTitle: target?.title ?? '' };
+						extraCtx = { ...extraCtx, targetBandTitle: target?.title ?? '', linked: pl?.linked === true };
 					}
 
 					// Recipients for this band — cached per worker run

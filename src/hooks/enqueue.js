@@ -114,18 +114,36 @@ export default ({ action, filter }, context) => {
 		action(`${col}.items.update`, async ({ keys, payload, collection }, { accountability }) => {
 			try {
 				const eventKey = mapToEventKey(collection, 'update', payload);
-				if (!eventKey) return;
+				// Prepojenie piesne s pôvodnou inej kapely (nové `original`): kapela
+				// pôvodnej piesne dostane song_adopted ako pri kópii, s linked=true.
+				const linking = collection === 'songs' && payload && payload.original != null;
+				if (!eventKey && !linking) return;
 				for (const id of keys) {
 					const ctx = await resolveContext(database, collection, id, payload);
 					if (!ctx || !ctx.bandId) continue;
-					await enqueue(database, logger, {
-						eventKey,
-						bandId: ctx.bandId,
-						entityCollection: ctx.entityCollection,
-						entityId: ctx.entityId,
-						actorId: accountability?.user,
-						payload,
-					});
+					if (eventKey) {
+						await enqueue(database, logger, {
+							eventKey,
+							bandId: ctx.bandId,
+							entityCollection: ctx.entityCollection,
+							entityId: ctx.entityId,
+							actorId: accountability?.user,
+							payload,
+						});
+					}
+					if (linking) {
+						const adoption = await resolveAdoption(database, id, payload, ctx.bandId);
+						if (adoption) {
+							await enqueue(database, logger, {
+								eventKey: 'song_adopted',
+								bandId: adoption.bandId,
+								entityCollection: 'songs',
+								entityId: adoption.originalId,
+								actorId: accountability?.user,
+								payload: { copy_id: id, target_band: ctx.bandId, linked: true },
+							});
+						}
+					}
 				}
 			} catch (err) {
 				logger.warn(`[notif-enqueue] ${col}.update failed: ${err.message}`);
